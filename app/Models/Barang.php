@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 
 class Barang extends Model
 {
+    
     protected $fillable = [
         'user_id', 'nama', 'kategori', 'harga', 'kondisi',
         'deskripsi', 'lokasi', 'foto', 'status',
@@ -35,7 +36,7 @@ class Barang extends Model
     {
         return $query->where('status', 'terjual');
     }
-
+    
     /**
      * Nilai yang dihitung sebagai pendapatan: harga jual yang dicatat,
      * atau harga tawar kalau harga jual tidak pernah diisi.
