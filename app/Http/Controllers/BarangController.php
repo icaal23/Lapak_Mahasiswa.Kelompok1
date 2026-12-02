@@ -3,22 +3,56 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
-use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Auth;
 
 class BarangController extends Controller
 {
     private const KATEGORI = ['Buku', 'Elektronik', 'Pakaian', 'Perlengkapan Kuliah', 'Lainnya'];
     private const KONDISI = ['Bekas-Baik', 'Bekas-Cukup', 'Baru'];
 
-    private function resolveUserId(Request $request = null): int
+    public function index(Request $request)
     {
-        return (int) ($request?->user()?->id
-            ?? auth()->id()
-            ?? User::query()->value('id')
-            ?? 1);
+        $semua = Barang::where('user_id', $request->user()->id)->latest()->get();
+
+        $status = $request->query('status', 'semua');
+        if (! in_array($status, ['semua', 'aktif', 'menunggu_moderasi', 'terjual'])) {
+            $status = 'semua';
+        }
+
+        $hitung = [
+            'semua' => $semua->count(),
+            'aktif' => $semua->where('status', 'aktif')->count(),
+            'menunggu_moderasi' => $semua->where('status', 'menunggu_moderasi')->count(),
+            'terjual' => $semua->where('status', 'terjual')->count(),
+        ];
+
+        $barang = $status === 'semua' ? $semua : $semua->where('status', $status);
+
+        return view('barang.index', compact('barang', 'hitung', 'status'));
+    }
+
+    public function show(Barang $barang)
+    {
+        // Barang yang belum aktif hanya boleh dilihat pemiliknya
+        abort_unless($barang->status === 'aktif' || $barang->user_id === Auth::id(), 404);
+
+        $barang->load('user');
+
+        $wa = null;
+        if ($barang->user->no_whatsapp) {
+            $nomor = preg_replace('/\D/', '', $barang->user->no_whatsapp);
+            if (str_starts_with($nomor, '0')) {
+                $nomor = '62' . substr($nomor, 1);
+            }
+            $pesan = "Halo {$barang->user->name}, saya tertarik dengan \"{$barang->nama}\" "
+                   . '(Rp' . number_format($barang->harga, 0, ',', '.') . ') di Lapak Kampus. Apakah masih tersedia?';
+            $wa = 'https://wa.me/' . $nomor . '?text=' . rawurlencode($pesan);
+        }
+
+        return view('barang.show', compact('barang', 'wa'));
     }
 
     public function create()
@@ -56,7 +90,7 @@ class BarangController extends Controller
         }
 
         Barang::create([
-            'user_id' => $this->resolveUserId($request),
+            'user_id' => $request->user()->id,
             'nama' => $data['nama'],
             'kategori' => $data['kategori'],
             'harga' => $data['harga'],
@@ -74,36 +108,9 @@ class BarangController extends Controller
         return redirect()->route('barang.index')->with('sukses', $pesan);
     }
 
-    public function index(Request $request)
-    {
-        $userId = $request->user()?->id ?? auth()->id();
-
-        $semua = $userId
-            ? Barang::where('user_id', $userId)->latest()->get()
-            : Barang::latest()->get();
-
-        $status = $request->query('status', 'semua');
-        if (! in_array($status, ['semua', 'aktif', 'menunggu_moderasi', 'terjual'])) {
-            $status = 'semua';
-        }
-
-        $hitung = [
-            'semua' => $semua->count(),
-            'aktif' => $semua->where('status', 'aktif')->count(),
-            'menunggu_moderasi' => $semua->where('status', 'menunggu_moderasi')->count(),
-            'terjual' => $semua->where('status', 'terjual')->count(),
-        ];
-
-        $barang = $status === 'semua' ? $semua : $semua->where('status', $status);
-
-        return view('barang.index', compact('barang', 'hitung', 'status'));
-    }
-
     public function edit(Barang $barang)
     {
-        if (auth()->check()) {
-            abort_unless($barang->user_id === auth()->id(), 403);
-        }
+        abort_unless($barang->user_id === Auth::id(), 403);
 
         return view('barang.edit', [
             'barang' => $barang,
@@ -114,9 +121,7 @@ class BarangController extends Controller
 
     public function update(Request $request, Barang $barang)
     {
-        if (auth()->check()) {
-            abort_unless($barang->user_id === auth()->id(), 403);
-        }
+        abort_unless($barang->user_id === Auth::id(), 403);
 
         $request->merge(['harga' => preg_replace('/\D/', '', (string) $request->harga)]);
 
@@ -150,9 +155,7 @@ class BarangController extends Controller
 
     public function destroy(Barang $barang)
     {
-        if (auth()->check()) {
-            abort_unless($barang->user_id === auth()->id(), 403);
-        }
+        abort_unless($barang->user_id === Auth::id(), 403);
 
         foreach ($barang->foto ?? [] as $path) {
             Storage::disk('public')->delete($path);
