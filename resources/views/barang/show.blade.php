@@ -76,20 +76,32 @@
             </div>
 
             {{-- Aksi --}}
-            <div class="mt-6">
+            <div class="mt-6 space-y-3">
                 @if ($milikSendiri)
                     <p class="text-neutral-500">Ini barang milikmu.</p>
                     <a href="{{ route('barang.edit', $barang) }}"
                        class="mt-3 inline-block rounded-full border border-neutral-500 px-6 py-3 text-lg font-bold hover:bg-neutral-100">Ubah barang</a>
-                @elseif ($wa)
-                    <a href="{{ $wa }}" target="_blank" rel="noopener"
-                       class="inline-flex items-center gap-2 rounded-full bg-brand px-8 py-4 text-xl font-bold text-white hover:opacity-90">
-                        <x-icon name="chat" class="size-6" /> Hubungi Penjual via WhatsApp
-                    </a>
                 @else
-                    <p class="rounded-xl bg-neutral-200 px-4 py-3 text-neutral-600">
-                        Penjual belum mencantumkan nomor WhatsApp.
-                    </p>
+                    @if ($barang->status === 'aktif')
+                        <form action="{{ route('keranjang.store', $barang->id) }}" method="POST">
+                            @csrf
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 rounded-full bg-brand px-8 py-4 text-xl font-bold text-white hover:opacity-90">
+                                + Tambah ke Keranjang
+                            </button>
+                        </form>
+                    @endif
+
+                    @if ($wa)
+                        <a href="{{ $wa }}" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-2 rounded-full border border-neutral-500 px-8 py-4 text-xl font-bold hover:bg-neutral-100">
+                            <x-icon name="chat" class="size-6" /> Hubungi Penjual via WhatsApp
+                        </a>
+                    @else
+                        <p class="rounded-xl bg-neutral-200 px-4 py-3 text-neutral-600">
+                            Penjual belum mencantumkan nomor WhatsApp.
+                        </p>
+                    @endif
                 @endif
             </div>
 

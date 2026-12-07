@@ -10,6 +10,7 @@ use App\Http\Controllers\ChatWaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LaporanPendapatanController;
 use App\Http\Controllers\PenjualanController;
+use App\Http\Controllers\KeranjangController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\AdminBarangController;
 use App\Http\Controllers\Admin\AdminModerasiController;
@@ -79,17 +80,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/laporan-pendapatan', [LaporanPendapatanController::class, 'index'])->name('laporan.pendapatan');
     Route::get('/laporan', [LaporanPendapatanController::class, 'index'])->name('laporan.index'); // alias branch teman
 
-    // Keranjang (masih data contoh)
-    Route::get('/keranjang', function () {
-        $items = [
-            ['nama' => 'Buku Algoritma',    'kategori' => 'Buku',                'penjual' => 'Mutmainnah Talib', 'lokasi' => 'Perpustakaan',    'harga' => 60000, 'qty' => 1],
-            ['nama' => 'Tas Ransel Laptop', 'kategori' => 'Perlengkapan Kuliah', 'penjual' => 'Zaskia',           'lokasi' => 'Fakultas Teknik', 'harga' => 60000, 'qty' => 1],
-        ];
-
-        $subtotal = collect($items)->sum(fn ($i) => $i['harga'] * $i['qty']);
-
-        return view('keranjang.index', compact('items', 'subtotal'));
-    })->name('keranjang.index');
+    // Keranjang
+    Route::get('/keranjang', [KeranjangController::class, 'index'])->name('keranjang.index');
+    Route::post('/keranjang/{barang}', [KeranjangController::class, 'store'])->name('keranjang.store');
+    Route::delete('/keranjang/{id}', [KeranjangController::class, 'destroy'])->name('keranjang.destroy');
 
     // Profil
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
