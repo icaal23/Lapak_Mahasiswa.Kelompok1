@@ -3,13 +3,38 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+<<<<<<< Updated upstream
 use App\Models\ActivityLog;
+=======
+>>>>>>> Stashed changes
 use App\Models\Barang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class AdminModerasiController extends Controller
 {
+    private function normalizeModerationStatus(?string $status): string
+    {
+        return match (strtolower(trim((string) $status))) {
+            'aktif', 'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+            'menunggu_moderasi', 'menunggu moderasi', 'menunggu', 'pending' => 'Menunggu',
+            default => 'Menunggu',
+        };
+    }
+
+    private function kategoriStyle(?string $kategori): string
+    {
+        return match ($kategori) {
+            'Pakaian' => 'bg-[#F9D8D6] text-[#9B2C2C]',
+            'Elektronik' => 'bg-[#DBEAFE] text-[#1D4ED8]',
+            'Buku' => 'bg-[#FCE7F3] text-[#9D174D]',
+            'Perlengkapan Kuliah' => 'bg-[#FEF9C3] text-[#854D0E]',
+            default => 'bg-[#E5E7EB] text-[#374151]',
+        };
+    }
+
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -21,6 +46,7 @@ class AdminModerasiController extends Controller
             );
         }
 
+<<<<<<< Updated upstream
         // Ambil data asli dari tabel barangs (kosong jika belum ada barang)
         $semuaBarang = Barang::with('penjual')->latest()->get();
 
@@ -64,6 +90,44 @@ class AdminModerasiController extends Controller
         });
 
         // Hitungan tab asli dari database (0 jika belum ada data)
+=======
+        $moderasiItems = collect([]);
+
+        if (Schema::hasTable('barangs')) {
+            $query = Barang::query()->latest();
+            if (Schema::hasTable('users') && Schema::hasColumn('barangs', 'user_id')) {
+                $query->with('user');
+            }
+
+            $moderasiItems = $query->get()->map(function (Barang $b) {
+                $status = $this->normalizeModerationStatus($b->status ?? null);
+                $kategori = $b->kategori ?? 'Lainnya';
+                $fotoList = is_array($b->foto ?? null) ? $b->foto : [];
+
+                return [
+                    'id' => $b->id,
+                    'barang' => $b->nama ?? ('Barang #' . $b->id),
+                    'penjual' => optional($b->user)->name ?? '-',
+                    'kategori' => $kategori,
+                    'kategori_style' => $this->kategoriStyle($kategori),
+                    'tanggal' => optional($b->created_at)->format('d M Y') ?? '-',
+                    'status' => $status,
+                    'icon_type' => match ($kategori) {
+                        'Pakaian' => 'shirt',
+                        'Elektronik' => 'chip',
+                        default => 'grid',
+                    },
+                    'thumb_bg' => match ($kategori) {
+                        'Pakaian' => 'bg-[#FF6B6B]',
+                        'Elektronik' => 'bg-[#60A5FA]',
+                        default => 'bg-[#86EFAC]',
+                    },
+                    'foto' => $fotoList[0] ?? null,
+                ];
+            });
+        }
+
+>>>>>>> Stashed changes
         $counts = [
             'Menunggu' => $moderasiItems->where('status', 'Menunggu')->count(),
             'Disetujui' => $moderasiItems->where('status', 'Disetujui')->count(),
@@ -81,9 +145,9 @@ class AdminModerasiController extends Controller
             ->when($search !== '', function ($collection) use ($search) {
                 $lower = mb_strtolower($search);
                 return $collection->filter(function ($item) use ($lower) {
-                    return str_contains(mb_strtolower($item['barang']), $lower)
-                        || str_contains(mb_strtolower($item['penjual']), $lower)
-                        || str_contains(mb_strtolower($item['kategori']), $lower);
+                    return str_contains(mb_strtolower((string) ($item['barang'] ?? '')), $lower)
+                        || str_contains(mb_strtolower((string) ($item['penjual'] ?? '')), $lower)
+                        || str_contains(mb_strtolower((string) ($item['kategori'] ?? '')), $lower);
                 });
             })
             ->values();
@@ -99,6 +163,7 @@ class AdminModerasiController extends Controller
 
     public function approve($id)
     {
+<<<<<<< Updated upstream
         $barang = Barang::findOrFail($id);
         $barang->update(['status' => 'aktif']);
 
@@ -109,10 +174,21 @@ class AdminModerasiController extends Controller
         return redirect()
             ->route('admin.moderasi.index')
             ->with('success', "Barang \"{$barang->nama}\" berhasil disetujui dan aktif.");
+=======
+        if (Schema::hasTable('barangs')) {
+            $barang = Barang::findOrFail($id);
+            $barang->update(['status' => 'aktif']);
+        }
+
+        return redirect()
+            ->route('admin.moderasi.index', ['status' => 'Menunggu'])
+            ->with('success', "Barang #{$id} berhasil disetujui dan diaktifkan.");
+>>>>>>> Stashed changes
     }
 
     public function reject($id)
     {
+<<<<<<< Updated upstream
         $barang = Barang::findOrFail($id);
         $barang->update(['status' => 'ditolak']);
 
@@ -123,5 +199,15 @@ class AdminModerasiController extends Controller
         return redirect()
             ->route('admin.moderasi.index')
             ->with('success', "Barang \"{$barang->nama}\" ditolak.");
+=======
+        if (Schema::hasTable('barangs')) {
+            $barang = Barang::findOrFail($id);
+            $barang->update(['status' => 'ditolak']);
+        }
+
+        return redirect()
+            ->route('admin.moderasi.index', ['status' => 'Menunggu'])
+            ->with('success', "Barang #{$id} ditolak.");
+>>>>>>> Stashed changes
     }
 }

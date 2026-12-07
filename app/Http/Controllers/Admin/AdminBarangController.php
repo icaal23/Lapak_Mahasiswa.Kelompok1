@@ -3,13 +3,50 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+<<<<<<< Updated upstream
 use App\Models\ActivityLog;
+=======
+>>>>>>> Stashed changes
 use App\Models\Barang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class AdminBarangController extends Controller
 {
+    private function normalizeStatusLabel(?string $status): string
+    {
+        return match (strtolower(trim((string) $status))) {
+            'aktif', 'disetujui' => 'Aktif',
+            'terjual' => 'Terjual',
+            'menunggu_moderasi', 'menunggu moderasi', 'menunggu', 'pending' => 'Menunggu Moderasi',
+            'ditolak' => 'Ditolak',
+            default => 'Menunggu Moderasi',
+        };
+    }
+
+    private function statusStyle(string $label): string
+    {
+        return match ($label) {
+            'Aktif' => 'bg-[#16A34A] text-white',
+            'Terjual' => 'bg-[#6B7280] text-white',
+            'Ditolak' => 'bg-[#991B1B] text-white',
+            default => 'bg-[#7C2D12] text-white leading-tight text-center',
+        };
+    }
+
+    private function kategoriStyle(?string $kategori): string
+    {
+        return match ($kategori) {
+            'Pakaian' => 'bg-[#F9D8D6] text-[#9B2C2C]',
+            'Elektronik' => 'bg-[#DBEAFE] text-[#1D4ED8]',
+            'Buku' => 'bg-[#FCE7F3] text-[#9D174D]',
+            'Perlengkapan Kuliah' => 'bg-[#FEF9C3] text-[#854D0E]',
+            default => 'bg-[#E5E7EB] text-[#374151]',
+        };
+    }
+
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -21,6 +58,7 @@ class AdminBarangController extends Controller
             );
         }
 
+<<<<<<< Updated upstream
         // Ambil seluruh data barang asli dari database (kosong jika belum ada)
         $semuaBarang = Barang::with('penjual')->latest()->get();
 
@@ -66,6 +104,46 @@ class AdminBarangController extends Controller
         });
 
         // Hitung jumlah tiap tab status dari data asli
+=======
+        $allItems = collect([]);
+
+        if (Schema::hasTable('barangs')) {
+            $query = Barang::query()->latest();
+            if (Schema::hasTable('users') && Schema::hasColumn('barangs', 'user_id')) {
+                $query->with('user');
+            }
+
+            $allItems = $query->get()->map(function (Barang $b) {
+                $statusLabel = $this->normalizeStatusLabel($b->status ?? null);
+                $kategori = $b->kategori ?? 'Lainnya';
+                $harga = (int) ($b->harga ?? 0);
+                $fotoList = is_array($b->foto ?? null) ? $b->foto : [];
+
+                return [
+                    'id' => $b->id,
+                    'barang' => $b->nama ?? ('Barang #' . $b->id),
+                    'penjual' => optional($b->user)->name ?? '-',
+                    'kategori' => $kategori,
+                    'kategori_style' => $this->kategoriStyle($kategori),
+                    'harga' => 'Rp' . number_format($harga, 0, ',', '.'),
+                    'status' => $statusLabel,
+                    'status_style' => $this->statusStyle($statusLabel),
+                    'icon_type' => match ($kategori) {
+                        'Pakaian' => 'shirt',
+                        'Elektronik' => 'chip',
+                        default => 'grid',
+                    },
+                    'thumb_bg' => match ($kategori) {
+                        'Pakaian' => 'bg-[#FF6B6B]',
+                        'Elektronik' => 'bg-[#60A5FA]',
+                        default => 'bg-[#86EFAC]',
+                    },
+                    'foto' => $fotoList[0] ?? null,
+                ];
+            });
+        }
+
+>>>>>>> Stashed changes
         $counts = [
             'Semua' => $allItems->count(),
             'Aktif' => $allItems->where('status', 'Aktif')->count(),
@@ -84,8 +162,8 @@ class AdminBarangController extends Controller
             ->when($search !== '', function ($collection) use ($search) {
                 $lower = mb_strtolower($search);
                 return $collection->filter(function ($item) use ($lower) {
-                    return str_contains(mb_strtolower($item['barang']), $lower)
-                        || str_contains(mb_strtolower($item['penjual']), $lower);
+                    return str_contains(mb_strtolower((string) ($item['barang'] ?? '')), $lower)
+                        || str_contains(mb_strtolower((string) ($item['penjual'] ?? '')), $lower);
                 });
             })
             ->values();
@@ -131,6 +209,7 @@ class AdminBarangController extends Controller
 
     public function destroy($id)
     {
+<<<<<<< Updated upstream
         $barang = Barang::findOrFail($id);
         $namaBarang = $barang->nama;
         $barang->delete();
@@ -138,6 +217,17 @@ class AdminBarangController extends Controller
         ActivityLog::create([
             'deskripsi' => "Barang <strong>{$namaBarang}</strong> dihapus oleh admin.",
         ]);
+=======
+        if (Schema::hasTable('barangs')) {
+            $barang = Barang::find($id);
+            if ($barang) {
+                foreach ($barang->foto ?? [] as $path) {
+                    Storage::disk('public')->delete($path);
+                }
+                $barang->delete();
+            }
+        }
+>>>>>>> Stashed changes
 
         return redirect()->route('admin.barang.index')->with('success', 'Barang berhasil dihapus.');
     }

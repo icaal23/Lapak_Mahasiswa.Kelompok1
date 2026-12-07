@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+<<<<<<< Updated upstream
 use App\Models\ActivityLog;
+=======
+>>>>>>> Stashed changes
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,15 +26,16 @@ class AdminPenggunaController extends Controller
 
     public function index(Request $request)
     {
-        $user = Auth::user();
+        $admin = Auth::user();
         $initials = 'AD';
-        if ($user && !empty($user->name)) {
-            $parts = preg_split('/\s+/', trim($user->name));
+        if ($admin && !empty($admin->name)) {
+            $parts = preg_split('/\s+/', trim($admin->name));
             $initials = strtoupper(
                 substr($parts[0], 0, 1) . (isset($parts[1]) ? substr($parts[1], 0, 1) : substr($parts[0], 1, 1))
             );
         }
 
+<<<<<<< Updated upstream
         // Ambil khusus mahasiswa (kecualikan akun admin tunggal)
         $semuaMahasiswa = User::whereNotNull('nim')
             ->where('nim', '!=', '')
@@ -59,24 +63,60 @@ class AdminPenggunaController extends Controller
             ];
         });
 
+=======
+>>>>>>> Stashed changes
         $search = trim((string) $request->get('search', ''));
+        $users = collect([]);
 
-        $users = $allUsers
-            ->when($search !== '', function ($collection) use ($search) {
+        if (Schema::hasTable('users')) {
+            $query = User::query();
+
+            if (Schema::hasColumn('users', 'role')) {
+                $query->where('role', '!=', 'admin');
+            } elseif ($admin) {
+                $query->where('id', '!=', $admin->id);
+            }
+
+            if ($search !== '') {
                 $lower = mb_strtolower($search);
-                return $collection->filter(function ($row) use ($lower) {
-                    return str_contains(mb_strtolower($row['nama']), $lower)
-                        || str_contains(mb_strtolower($row['nim']), $lower)
-                        || str_contains(mb_strtolower($row['prodi']), $lower);
+                $query->where(function ($q) use ($lower) {
+                    $q->whereRaw('LOWER(name) LIKE ?', ["%{$lower}%"]);
+                    if (Schema::hasColumn('users', 'nim')) {
+                        $q->orWhereRaw('LOWER(nim) LIKE ?', ["%{$lower}%"]);
+                    }
+                    if (Schema::hasColumn('users', 'prodi')) {
+                        $q->orWhereRaw('LOWER(prodi) LIKE ?', ["%{$lower}%"]);
+                    }
                 });
-            })
-            ->values();
+            }
+
+            $hasIsActive = Schema::hasColumn('users', 'is_active');
+            $hasStatus = Schema::hasColumn('users', 'status');
+
+            $users = $query->latest()->get()->map(function (User $u) use ($hasIsActive, $hasStatus) {
+                $isAktif = true;
+                if ($hasIsActive) {
+                    $isAktif = (bool) $u->is_active;
+                } elseif ($hasStatus) {
+                    $isAktif = strtolower((string) $u->status) !== 'nonaktif';
+                }
+
+                return [
+                    'id' => $u->id,
+                    'nama' => $u->name ?? '-',
+                    'nim' => $u->nim ?? '-',
+                    'prodi' => $u->prodi ?? '-',
+                    'status' => $isAktif ? 'Aktif' : 'Nonaktif',
+                ];
+            })->values();
+        }
 
         return view('admin.pengguna.index', compact('users', 'search', 'initials'));
     }
 
     public function toggleStatus($id)
     {
+<<<<<<< Updated upstream
         $mahasiswa = User::findOrFail($id);
 
         if ($this->isAdminUser($mahasiswa)) {
@@ -95,6 +135,18 @@ class AdminPenggunaController extends Controller
         ActivityLog::create([
             'deskripsi' => "Akun mahasiswa <strong>{$mahasiswa->name}</strong> ({$mahasiswa->nim}) {$labelStatus} oleh admin.",
         ]);
+=======
+        if (Schema::hasTable('users')) {
+            $mahasiswa = User::findOrFail($id);
+
+            if (Schema::hasColumn('users', 'is_active')) {
+                $mahasiswa->update(['is_active' => !((bool) $mahasiswa->is_active)]);
+            } elseif (Schema::hasColumn('users', 'status')) {
+                $current = strtolower((string) $mahasiswa->status);
+                $mahasiswa->update(['status' => $current === 'nonaktif' ? 'aktif' : 'nonaktif']);
+            }
+        }
+>>>>>>> Stashed changes
 
         return redirect()
             ->route('admin.pengguna.index')

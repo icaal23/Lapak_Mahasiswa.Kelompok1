@@ -3,10 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+<<<<<<< Updated upstream
 use App\Models\ActivityLog;
 use App\Models\Laporan;
+=======
+use Carbon\Carbon;
+>>>>>>> Stashed changes
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AdminLaporanController extends Controller
 {
@@ -21,6 +27,7 @@ class AdminLaporanController extends Controller
             );
         }
 
+<<<<<<< Updated upstream
         // Ambil laporan asli dari tabel laporans (kosong jika belum ada laporan)
         $semuaLaporan = Laporan::with('pelapor')->latest()->get();
 
@@ -44,18 +51,47 @@ class AdminLaporanController extends Controller
             ];
         });
 
+=======
+>>>>>>> Stashed changes
         $search = trim((string) $request->get('search', ''));
+        $reports = collect([]);
 
-        $reports = $allReports
-            ->when($search !== '', function ($collection) use ($search) {
-                $lower = mb_strtolower($search);
-                return $collection->filter(function ($item) use ($lower) {
-                    return str_contains(mb_strtolower($item['judul']), $lower)
-                        || str_contains(mb_strtolower($item['pelapor']), $lower)
-                        || str_contains(mb_strtolower($item['alasan']), $lower);
-                });
-            })
-            ->values();
+        foreach (['laporans', 'reports'] as $table) {
+            if (Schema::hasTable($table)) {
+                $query = DB::table($table)->orderByDesc('id');
+
+                $reports = $query->get()->map(function ($row) {
+                    $tanggal = '-';
+                    if (!empty($row->created_at)) {
+                        try {
+                            $tanggal = Carbon::parse($row->created_at)->format('d M Y');
+                        } catch (\Throwable) {
+                            $tanggal = (string) $row->created_at;
+                        }
+                    }
+
+                    return [
+                        'id' => $row->id ?? null,
+                        'judul' => $row->judul ?? $row->subjek ?? $row->target ?? 'Laporan',
+                        'pelapor' => $row->pelapor ?? '-',
+                        'alasan' => $row->alasan ?? $row->deskripsi ?? '-',
+                        'tanggal' => $tanggal,
+                        'status' => $row->status ?? 'Menunggu',
+                    ];
+                })
+                    ->when($search !== '', function ($collection) use ($search) {
+                        $lower = mb_strtolower($search);
+                        return $collection->filter(function ($item) use ($lower) {
+                            return str_contains(mb_strtolower((string) ($item['judul'] ?? '')), $lower)
+                                || str_contains(mb_strtolower((string) ($item['pelapor'] ?? '')), $lower)
+                                || str_contains(mb_strtolower((string) ($item['alasan'] ?? '')), $lower);
+                        });
+                    })
+                    ->values();
+
+                break;
+            }
+        }
 
         return view('admin.laporan.index', compact('reports', 'search', 'initials'));
     }
@@ -85,12 +121,21 @@ class AdminLaporanController extends Controller
 
     public function followUp($id)
     {
+<<<<<<< Updated upstream
         $laporan = Laporan::findOrFail($id);
         $laporan->update(['status' => 'ditindak_lanjuti']);
 
         ActivityLog::create([
             'deskripsi' => "Laporan pada <strong>{$laporan->judul}</strong> sedang ditindaklanjuti oleh admin.",
         ]);
+=======
+        foreach (['laporans', 'reports'] as $table) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, 'status')) {
+                DB::table($table)->where('id', $id)->update(['status' => 'Ditindaklanjuti']);
+                break;
+            }
+        }
+>>>>>>> Stashed changes
 
         return redirect()
             ->route('admin.laporan.index')
@@ -99,12 +144,21 @@ class AdminLaporanController extends Controller
 
     public function reject($id)
     {
+<<<<<<< Updated upstream
         $laporan = Laporan::findOrFail($id);
         $laporan->update(['status' => 'ditolak']);
 
         ActivityLog::create([
             'deskripsi' => "Laporan pada <strong>{$laporan->judul}</strong> ditolak oleh admin.",
         ]);
+=======
+        foreach (['laporans', 'reports'] as $table) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, 'status')) {
+                DB::table($table)->where('id', $id)->update(['status' => 'Ditolak']);
+                break;
+            }
+        }
+>>>>>>> Stashed changes
 
         return redirect()
             ->route('admin.laporan.index')
