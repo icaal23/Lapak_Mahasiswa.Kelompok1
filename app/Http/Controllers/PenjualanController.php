@@ -7,8 +7,8 @@ use App\Models\Barang;
 use Illuminate\Http\Request;
 
 /**
-- Menandai barang sebagai terjual dan mencatat data penjualannya
-- (nama pembeli, harga jual, tanggal) untuk Laporan Pendapatan.
+ * Menandai barang sebagai terjual dan mencatat data penjualannya
+ * (nama pembeli, harga jual, tanggal) untuk Laporan Pendapatan.
  */
 class PenjualanController extends Controller
 {

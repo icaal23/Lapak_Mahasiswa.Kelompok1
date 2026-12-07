@@ -86,40 +86,22 @@
         </div>
     </section>
 
+  
     {{-- BARANG TERBARU --}}
-    <section class="mt-16 px-2">
-        <div class="flex items-center justify-between">
-            <h2 class="text-4xl font-bold">Barang terbaru dipublikasikan</h2>
-            <a href="#" class="text-xl font-semibold text-neutral-500 hover:text-black">Lihat semua barang</a>
-        </div>
+<section class="mt-16 px-2">
+    <div class="flex items-center justify-between">
+        <h2 class="text-4xl font-bold">Barang terbaru dipublikasikan</h2>
+        <a href="{{ route('dashboard') }}" class="text-xl font-semibold text-neutral-500 hover:text-black">Lihat semua barang</a>
+    </div>
 
-        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($barang as $b)
-                <article class="overflow-hidden rounded-sm border border-neutral-300 bg-white">
-                    <div class="bg-{{ $b['warna'] }} relative flex h-[90px] items-center justify-center text-white">
-                        <x-icon name="{{ $b['ikon'] }}" class="size-10" />
-                        <span class="absolute right-3 top-3 flex size-4 items-center justify-center rounded-full bg-white text-red-600">
-                            <x-icon name="hati" class="size-2.5" />
-                        </span>
-                    </div>
-                    <div class="p-4">
-                        <div class="text-sm text-neutral-500">{{ $b['kategori'] }}</div>
-                        <div class="font-semibold">{{ $b['nama'] }}</div>
-                        <div class="mt-1 flex items-center justify-between">
-                            <span class="text-lg font-bold">Rp.{{ number_format($b['harga'], 0, ',', '.') }}</span>
-                            <span class="rounded-full bg-neutral-300 px-2 py-0.5 text-[10px] font-bold text-neutral-600">{{ $b['kondisi'] }}</span>
-                        </div>
-                        <div class="mt-2 flex items-center gap-2 text-[11px] text-neutral-500">
-                            <span class="bg-{{ $b['warna'] }} flex size-5 items-center justify-center rounded-full text-[8px] font-bold text-black">
-                                {{ collect(explode(' ', $b['penjual']))->map(fn ($n) => strtoupper($n[0]))->take(2)->implode('') }}
-                            </span>
-                            {{ $b['penjual'] }}
-                        </div>
-                    </div>
-                </article>
-            @endforeach
-        </div>
-    </section>
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        @forelse ($barang as $b)
+            <x-kartu-barang :barang="$b" />
+        @empty
+            <p class="col-span-full text-neutral-500">Belum ada barang yang dipublikasikan.</p>
+        @endforelse
+    </div>
+</section>
 
     {{-- CARA KERJA --}}
     <section id="cara-kerja" class="mt-16 px-2">
