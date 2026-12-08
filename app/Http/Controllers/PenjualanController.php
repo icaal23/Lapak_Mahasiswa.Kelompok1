@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Barang;
 use Illuminate\Http\Request;
 
@@ -40,6 +41,10 @@ class PenjualanController extends Controller
         ]);
 
         $barang->update($data + ['status' => 'terjual']);
+
+        ActivityLog::create([
+            'deskripsi' => "<strong>{$barang->nama}</strong> ditandai terjual oleh penjual.",
+        ]);
 
         return redirect()->route('laporan.index')
             ->with('sukses', 'Barang ditandai terjual dan masuk ke laporan pendapatan.');

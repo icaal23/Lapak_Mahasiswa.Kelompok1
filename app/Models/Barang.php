@@ -9,7 +9,6 @@ use Illuminate\Support\Carbon;
 
 class Barang extends Model
 {
-    
     protected $fillable = [
         'user_id', 'nama', 'kategori', 'harga', 'kondisi',
         'deskripsi', 'lokasi', 'foto', 'status',
@@ -18,6 +17,7 @@ class Barang extends Model
 
     protected $casts = [
         'foto' => 'array',
+        'harga' => 'integer',
         'harga_jual' => 'integer',
         'terjual_pada' => 'date',
     ];
@@ -25,6 +25,12 @@ class Barang extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    // Alias relasi penjual agar konsisten di halaman admin
+    public function penjual(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function scopeAktif(Builder $query): Builder
@@ -36,7 +42,17 @@ class Barang extends Model
     {
         return $query->where('status', 'terjual');
     }
-    
+
+    public function scopeMenungguModerasi(Builder $query): Builder
+    {
+        return $query->where('status', 'menunggu_moderasi');
+    }
+
+    public function scopeDitolak(Builder $query): Builder
+    {
+        return $query->where('status', 'ditolak');
+    }
+
     /**
      * Nilai yang dihitung sebagai pendapatan: harga jual yang dicatat,
      * atau harga tawar kalau harga jual tidak pernah diisi.

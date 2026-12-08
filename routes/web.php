@@ -75,9 +75,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/barang/{barang}/terjual', [PenjualanController::class, 'create'])->name('barang.terjual.create');
     Route::post('/barang/{barang}/terjual', [PenjualanController::class, 'store'])->name('barang.terjual.store');
 
-    // Laporan pendapatan
+    // Laporan pendapatan & kirim laporan mahasiswa
     Route::get('/laporan-pendapatan', [LaporanPendapatanController::class, 'index'])->name('laporan.pendapatan');
     Route::get('/laporan', [LaporanPendapatanController::class, 'index'])->name('laporan.index'); // alias branch teman
+    Route::post('/laporan', [AdminLaporanController::class, 'store'])->name('laporan.store');
 
     // Keranjang (masih data contoh)
     Route::get('/keranjang', function () {

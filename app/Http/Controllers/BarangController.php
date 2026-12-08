@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Barang;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Auth;
 
 class BarangController extends Controller
 {
@@ -89,7 +90,9 @@ class BarangController extends Controller
             $paths[] = $file->store('barang', 'public');
         }
 
-        Barang::create([
+        $status = $data['aksi'] === 'publikasi' ? 'menunggu_moderasi' : 'draft';
+
+        $barang = Barang::create([
             'user_id' => $request->user()->id,
             'nama' => $data['nama'],
             'kategori' => $data['kategori'],
@@ -98,8 +101,14 @@ class BarangController extends Controller
             'deskripsi' => $data['deskripsi'] ?? null,
             'lokasi' => $data['lokasi'],
             'foto' => $paths,
-            'status' => $data['aksi'] === 'publikasi' ? 'menunggu_moderasi' : 'draft',
+            'status' => $status,
         ]);
+
+        if ($status === 'menunggu_moderasi') {
+            ActivityLog::create([
+                'deskripsi' => "<strong>{$barang->nama}</strong> menunggu persetujuan moderasi.",
+            ]);
+        }
 
         $pesan = $data['aksi'] === 'publikasi'
             ? 'Barang dikirim dan menunggu moderasi admin.'

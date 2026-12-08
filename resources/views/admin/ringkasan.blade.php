@@ -90,7 +90,7 @@
             <p class="text-[11px] text-[#6B7280] mt-0.5 mb-6">Dari seluruh barang aktif di sistem</p>
 
             <div class="space-y-4">
-                @foreach($kategoriDistribusi as $item)
+                @forelse($kategoriDistribusi as $item)
                     <div class="flex items-center gap-4">
                         <!-- Nama Kategori -->
                         <div class="w-24 text-[12px] font-medium text-[#111827] shrink-0">
@@ -107,7 +107,11 @@
                             {{ $item['nominal'] }}
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="py-4 text-center text-[12px] text-gray-400">
+                        Belum ada data kategori.
+                    </div>
+                @endforelse
             </div>
         </div>
 
@@ -116,15 +120,15 @@
             <h2 class="text-[15px] font-bold text-[#111827] mb-3">Aktivitas terbaru</h2>
 
             <div class="divide-y divide-gray-200">
-                @foreach($aktivitasTerbaru as $aktivitas)
+                @forelse($aktivitasTerbaru as $aktivitas)
                     <div class="py-3.5 first:pt-2 last:pb-1 text-[12px] text-[#1F2937] leading-relaxed">
-                        @if($aktivitas['bold_position'] === 'start')
-                            <span class="font-bold text-[#111827]">{{ $aktivitas['bold'] }}</span> {{ $aktivitas['text'] }}
-                        @else
-                            {{ $aktivitas['text'] }} <span class="font-bold text-[#111827]">{{ $aktivitas['bold'] }}</span>
-                        @endif
+                        {!! $aktivitas !!}
                     </div>
-                @endforeach
+                @empty
+                    <div class="py-6 text-center text-[12px] text-gray-400">
+                        Belum ada aktivitas tercatat.
+                    </div>
+                @endforelse
             </div>
         </div>
 
