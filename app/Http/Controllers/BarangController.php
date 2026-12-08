@@ -19,7 +19,7 @@ class BarangController extends Controller
         $semua = Barang::where('user_id', $request->user()->id)->latest()->get();
 
         $status = $request->query('status', 'semua');
-        if (! in_array($status, ['semua', 'aktif', 'menunggu_moderasi', 'terjual'])) {
+        if (! in_array($status, ['semua', 'aktif', 'menunggu_moderasi', 'terjual', 'ditolak'])) {
             $status = 'semua';
         }
 
@@ -28,6 +28,7 @@ class BarangController extends Controller
             'aktif' => $semua->where('status', 'aktif')->count(),
             'menunggu_moderasi' => $semua->where('status', 'menunggu_moderasi')->count(),
             'terjual' => $semua->where('status', 'terjual')->count(),
+            'ditolak' => $semua->where('status', 'ditolak')->count(),
         ];
 
         $barang = $status === 'semua' ? $semua : $semua->where('status', $status);
@@ -37,13 +38,12 @@ class BarangController extends Controller
 
     public function show(Barang $barang)
     {
-        // Barang yang belum aktif hanya boleh dilihat pemiliknya
         abort_unless($barang->status === 'aktif' || $barang->user_id === Auth::id(), 404);
 
         $barang->load('user');
 
         $wa = null;
-        if ($barang->user->no_whatsapp) {
+        if ($barang->user && $barang->user->no_whatsapp) {
             $nomor = preg_replace('/\D/', '', $barang->user->no_whatsapp);
             if (str_starts_with($nomor, '0')) {
                 $nomor = '62' . substr($nomor, 1);
@@ -66,7 +66,6 @@ class BarangController extends Controller
 
     public function store(Request $request)
     {
-        // "Rp.60.000" -> "60000"
         $request->merge(['harga' => preg_replace('/\D/', '', (string) $request->harga)]);
 
         $data = $request->validate([
@@ -145,7 +144,6 @@ class BarangController extends Controller
             'foto.*' => ['image', 'max:2048'],
         ]);
 
-        // Kalau ada foto baru, foto lama diganti
         if ($request->hasFile('foto')) {
             foreach ($barang->foto ?? [] as $lama) {
                 Storage::disk('public')->delete($lama);
