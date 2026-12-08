@@ -3,10 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-<<<<<<< Updated upstream
 use App\Models\ActivityLog;
-=======
->>>>>>> Stashed changes
 use App\Models\Barang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,8 +17,9 @@ class AdminBarangController extends Controller
         return match (strtolower(trim((string) $status))) {
             'aktif', 'disetujui' => 'Aktif',
             'terjual' => 'Terjual',
-            'menunggu_moderasi', 'menunggu moderasi', 'menunggu', 'pending' => 'Menunggu Moderasi',
             'ditolak' => 'Ditolak',
+            'menunggu_moderasi', 'menunggu moderasi', 'menunggu', 'pending'
+                => 'Menunggu Moderasi',
             default => 'Menunggu Moderasi',
         };
     }
@@ -50,108 +48,104 @@ class AdminBarangController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+
         $initials = 'AD';
+
         if ($user && !empty($user->name)) {
             $parts = preg_split('/\s+/', trim($user->name));
+
             $initials = strtoupper(
-                substr($parts[0], 0, 1) . (isset($parts[1]) ? substr($parts[1], 0, 1) : substr($parts[0], 1, 1))
+                substr($parts[0], 0, 1) .
+                (isset($parts[1])
+                    ? substr($parts[1], 0, 1)
+                    : substr($parts[0], 1, 1))
             );
         }
 
-<<<<<<< Updated upstream
-        // Ambil seluruh data barang asli dari database (kosong jika belum ada)
-        $semuaBarang = Barang::with('penjual')->latest()->get();
-
-        $allItems = $semuaBarang->map(function (Barang $barang) {
-            $statusKey = strtolower((string) $barang->status);
-
-            [$statusLabel, $statusStyle] = match ($statusKey) {
-                'aktif' => ['Aktif', 'bg-[#16A34A] text-white'],
-                'terjual' => ['Terjual', 'bg-[#6B7280] text-white'],
-                'ditolak' => ['Ditolak', 'bg-[#991B1B] text-white'],
-                default => ['Menunggu Moderasi', 'bg-[#7C2D12] text-white leading-tight text-center'],
-            };
-
-            $kategoriName = (string) ($barang->kategori ?? 'Lainnya');
-            $kategoriStyle = match (strtolower($kategoriName)) {
-                'pakaian' => 'bg-[#F9D8D6] text-[#9B2C2C]',
-                'elektronik' => 'bg-[#DBEAFE] text-[#1D4ED8]',
-                default => 'bg-[#E5E7EB] text-[#374151]',
-            };
-
-            [$iconType, $thumbBg] = match (strtolower($kategoriName)) {
-                'pakaian' => ['shirt', 'bg-[#FF6B6B]'],
-                'elektronik' => ['chip', 'bg-[#60A5FA]'],
-                default => ['grid', 'bg-[#86EFAC]'],
-            };
-
-            $fotoUtama = is_array($barang->foto) ? ($barang->foto[0] ?? null) : $barang->foto;
-
-            return [
-                'id' => $barang->id,
-                'barang' => $barang->nama,
-                'penjual' => $barang->penjual->name ?? ($barang->user->name ?? '-'),
-                'kategori' => $kategoriName,
-                'kategori_style' => $kategoriStyle,
-                'harga' => 'Rp' . number_format((int) $barang->harga, 0, ',', '.'),
-                'status' => $statusLabel,
-                'status_key' => $statusKey,
-                'status_style' => $statusStyle,
-                'icon_type' => $iconType,
-                'thumb_bg' => $thumbBg,
-                'foto' => $fotoUtama,
-            ];
-        });
-
-        // Hitung jumlah tiap tab status dari data asli
-=======
+        // Ambil data barang
         $allItems = collect([]);
 
         if (Schema::hasTable('barangs')) {
             $query = Barang::query()->latest();
-            if (Schema::hasTable('users') && Schema::hasColumn('barangs', 'user_id')) {
+
+            // Gunakan relasi penjual atau user sesuai model Barang
+            if (method_exists(Barang::class, 'penjual')) {
+                $query->with('penjual');
+            } elseif (method_exists(Barang::class, 'user')) {
                 $query->with('user');
             }
 
-            $allItems = $query->get()->map(function (Barang $b) {
-                $statusLabel = $this->normalizeStatusLabel($b->status ?? null);
-                $kategori = $b->kategori ?? 'Lainnya';
-                $harga = (int) ($b->harga ?? 0);
-                $fotoList = is_array($b->foto ?? null) ? $b->foto : [];
+            $allItems = $query->get()->map(function (Barang $barang) {
+
+                $statusLabel = $this->normalizeStatusLabel(
+                    $barang->status ?? null
+                );
+
+                $kategori = $barang->kategori ?? 'Lainnya';
+
+                $penjual = '-';
+
+                if (method_exists(Barang::class, 'penjual')) {
+                    $penjual = optional($barang->penjual)->name ?? '-';
+                } elseif (method_exists(Barang::class, 'user')) {
+                    $penjual = optional($barang->user)->name ?? '-';
+                }
+
+                $foto = $barang->foto ?? null;
+
+                if (is_array($foto)) {
+                    $foto = $foto[0] ?? null;
+                }
 
                 return [
-                    'id' => $b->id,
-                    'barang' => $b->nama ?? ('Barang #' . $b->id),
-                    'penjual' => optional($b->user)->name ?? '-',
+                    'id' => $barang->id,
+                    'barang' => $barang->nama
+                        ?? $barang->nama_barang
+                        ?? ('Barang #' . $barang->id),
+
+                    'penjual' => $penjual,
+
                     'kategori' => $kategori,
                     'kategori_style' => $this->kategoriStyle($kategori),
-                    'harga' => 'Rp' . number_format($harga, 0, ',', '.'),
+
+                    'harga' => 'Rp' . number_format(
+                        (int) ($barang->harga ?? 0),
+                        0,
+                        ',',
+                        '.'
+                    ),
+
                     'status' => $statusLabel,
                     'status_style' => $this->statusStyle($statusLabel),
-                    'icon_type' => match ($kategori) {
-                        'Pakaian' => 'shirt',
-                        'Elektronik' => 'chip',
+
+                    'icon_type' => match (strtolower($kategori)) {
+                        'pakaian' => 'shirt',
+                        'elektronik' => 'chip',
                         default => 'grid',
                     },
-                    'thumb_bg' => match ($kategori) {
-                        'Pakaian' => 'bg-[#FF6B6B]',
-                        'Elektronik' => 'bg-[#60A5FA]',
+
+                    'thumb_bg' => match (strtolower($kategori)) {
+                        'pakaian' => 'bg-[#FF6B6B]',
+                        'elektronik' => 'bg-[#60A5FA]',
                         default => 'bg-[#86EFAC]',
                     },
-                    'foto' => $fotoList[0] ?? null,
+
+                    'foto' => $foto,
                 ];
             });
         }
 
->>>>>>> Stashed changes
+        // Hitung jumlah barang berdasarkan status
         $counts = [
             'Semua' => $allItems->count(),
             'Aktif' => $allItems->where('status', 'Aktif')->count(),
             'Terjual' => $allItems->where('status', 'Terjual')->count(),
-            'Menunggu Moderasi' => $allItems->where('status', 'Menunggu Moderasi')->count(),
+            'Menunggu Moderasi' => $allItems
+                ->where('status', 'Menunggu Moderasi')->count(),
             'Ditolak' => $allItems->where('status', 'Ditolak')->count(),
         ];
 
+        // Filter status dan pencarian
         $activeStatus = $request->get('status', 'Semua');
         $search = trim((string) $request->get('search', ''));
 
@@ -160,10 +154,17 @@ class AdminBarangController extends Controller
                 return $collection->where('status', $activeStatus);
             })
             ->when($search !== '', function ($collection) use ($search) {
+
                 $lower = mb_strtolower($search);
+
                 return $collection->filter(function ($item) use ($lower) {
-                    return str_contains(mb_strtolower((string) ($item['barang'] ?? '')), $lower)
-                        || str_contains(mb_strtolower((string) ($item['penjual'] ?? '')), $lower);
+                    return str_contains(
+                        mb_strtolower((string) $item['barang']),
+                        $lower
+                    ) || str_contains(
+                        mb_strtolower((string) $item['penjual']),
+                        $lower
+                    );
                 });
             })
             ->values();
@@ -177,6 +178,7 @@ class AdminBarangController extends Controller
         ));
     }
 
+    // Menampilkan halaman edit
     public function edit($id)
     {
         $barang = Barang::findOrFail($id);
@@ -184,6 +186,7 @@ class AdminBarangController extends Controller
         return view('admin.barang.edit', compact('barang'));
     }
 
+    // Memperbarui data barang
     public function update(Request $request, $id)
     {
         $barang = Barang::findOrFail($id);
@@ -200,35 +203,54 @@ class AdminBarangController extends Controller
 
         $barang->update($validated);
 
-        ActivityLog::create([
-            'deskripsi' => "Data barang <strong>{$barang->nama}</strong> diperbarui oleh admin.",
-        ]);
+        if (
+            Schema::hasTable('activity_logs') &&
+            Schema::hasColumn('activity_logs', 'deskripsi')
+        ) {
+            ActivityLog::create([
+                'deskripsi' => "Data barang <strong>{$barang->nama}</strong> diperbarui oleh admin.",
+            ]);
+        }
 
-        return redirect()->route('admin.barang.index')->with('success', 'Barang berhasil diperbarui.');
+        return redirect()
+            ->route('admin.barang.index')
+            ->with('success', 'Barang berhasil diperbarui.');
     }
 
+    // Menghapus barang
     public function destroy($id)
     {
-<<<<<<< Updated upstream
         $barang = Barang::findOrFail($id);
-        $namaBarang = $barang->nama;
-        $barang->delete();
 
-        ActivityLog::create([
-            'deskripsi' => "Barang <strong>{$namaBarang}</strong> dihapus oleh admin.",
-        ]);
-=======
-        if (Schema::hasTable('barangs')) {
-            $barang = Barang::find($id);
-            if ($barang) {
-                foreach ($barang->foto ?? [] as $path) {
-                    Storage::disk('public')->delete($path);
-                }
-                $barang->delete();
+        $namaBarang = $barang->nama ?? $barang->nama_barang ?? 'Barang';
+
+        // Hapus foto dari penyimpanan
+        $foto = $barang->foto ?? [];
+
+        if (!is_array($foto)) {
+            $foto = $foto ? [$foto] : [];
+        }
+
+        foreach ($foto as $path) {
+            if (is_string($path) && $path !== '') {
+                Storage::disk('public')->delete($path);
             }
         }
->>>>>>> Stashed changes
 
-        return redirect()->route('admin.barang.index')->with('success', 'Barang berhasil dihapus.');
+        $barang->delete();
+
+        // Catat aktivitas admin
+        if (
+            Schema::hasTable('activity_logs') &&
+            Schema::hasColumn('activity_logs', 'deskripsi')
+        ) {
+            ActivityLog::create([
+                'deskripsi' => "Barang <strong>{$namaBarang}</strong> dihapus oleh admin.",
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.barang.index')
+            ->with('success', 'Barang berhasil dihapus.');
     }
 }

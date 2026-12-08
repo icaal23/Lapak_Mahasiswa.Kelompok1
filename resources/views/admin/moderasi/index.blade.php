@@ -60,35 +60,27 @@
             <div class="divide-y divide-gray-300 border-t border-gray-300">
                 @forelse($items as $item)
                     <div class="grid grid-cols-12 items-center px-2 py-3.5 text-[12px] text-[#111827]">
-
+          
                         <!-- Kolom 1: Foto / Thumbnail -->
                         <div class="col-span-1">
-                            @if(!empty($item['foto']))
-                                <img src="{{ asset('storage/' . $item['foto']) }}"
-                                     alt="{{ $item['barang'] }}"
-                                     class="w-10 h-10 rounded-xl object-cover">
+                            @if (!empty($item['foto']))
+                                <img
+                                    src="{{ \Illuminate\Support\Facades\Storage::url($item['foto']) }}"
+                                    alt="{{ $item['barang'] }}"
+                                    class="w-10 h-10 rounded-xl object-cover"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"
+                                >
+
+                                <div class="w-10 h-10 rounded-xl {{ $item['thumb_bg'] }} hidden items-center justify-center text-white">
+                                    <span class="text-[9px]">No Foto</span>
+                                </div>
                             @else
                                 <div class="w-10 h-10 rounded-xl {{ $item['thumb_bg'] }} flex items-center justify-center text-white">
-                                    @if($item['icon_type'] === 'shirt')
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 4l3 2h6l3-2 3 4-2.5 2L17 9v11H7V9L5.5 10 3 8l3-4z"/>
-                                        </svg>
-                                    @elseif($item['icon_type'] === 'grid')
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <rect x="4" y="4" width="6" height="6" rx="1"/>
-                                            <rect x="14" y="4" width="6" height="6" rx="1"/>
-                                            <rect x="4" y="14" width="6" height="6" rx="1"/>
-                                            <rect x="14" y="14" width="6" height="6" rx="1"/>
-                                        </svg>
-                                    @else
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <rect x="7" y="7" width="10" height="10" rx="1.5"/>
-                                            <path stroke-linecap="round" d="M9 4v3M15 4v3M9 17v3M15 17v3M4 9h3M4 15h3M17 9h3M17 15h3"/>
-                                        </svg>
-                                    @endif
+                                    <span class="text-[9px]">No Foto</span>
                                 </div>
                             @endif
                         </div>
+
 
                         <!-- Kolom 2: Nama Barang -->
                         <div class="col-span-3 pr-3 font-bold text-[#111827] leading-snug">

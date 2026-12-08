@@ -61,7 +61,30 @@
                 @forelse ($barang as $b)
                     @php [$labelStatus, $kelasStatus] = $warnaStatus[$b->status] ?? [$b->status, 'bg-neutral-300']; @endphp
                     <tr class="border-t border-neutral-400">
-                        <td class="py-5 pr-4 text-lg">{{ $b->nama }}</td>
+                        <td class="py-5 pr-4">
+                            <div class="flex items-center gap-3">
+                                @php
+                                    $fotoBarang = is_array($b->foto)
+                                        ? ($b->foto[0] ?? null)
+                                        : null;
+                                @endphp
+
+                                @if ($fotoBarang)
+                                    <img
+                                        src="{{ \Illuminate\Support\Facades\Storage::url($fotoBarang) }}"
+                                        alt="{{ $b->nama }}"
+                                        class="h-14 w-14 rounded-lg object-cover border border-neutral-300"
+                                        onerror="this.style.display='none'"
+                                    >
+                                @else
+                                    <div class="flex h-14 w-14 items-center justify-center rounded-lg bg-neutral-200 text-neutral-500">
+                                        <x-icon name="gambar" class="size-6" />
+                                    </div>
+                                @endif
+
+                                <span class="text-lg">{{ $b->nama }}</span>
+                            </div>
+                        </td>
                         <td class="py-5 pr-4">
                             <span class="{{ $warnaKategori[$b->kategori] ?? 'bg-c-lain' }} inline-block rounded-full px-3 py-1 text-lg">
                                 {{ $b->kategori }}
@@ -108,7 +131,7 @@
     <div class="mt-8 flex justify-end">
         <a href="{{ route('barang.create') }}"
            class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-4 text-xl font-bold text-white hover:opacity-90">
-            <x-icon name="tambah" class="size-6" /> Tambah barang
+            <span class="text-xs"></span> Tambah barang
         </a>
     </div>
 @endsection
